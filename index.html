@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Enshittification Index | kaipfstr.de</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 p-8 font-sans">
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-4xl font-bold mb-2 tracking-tight">Der Web-Slop Index</h1>
+        <p class="text-gray-600 mb-8">Tägliche Fakten-Analyse: Wie viel Müll rankt in den Top-Suchergebnissen?</p>
+        
+        <div id="dashboard" class="space-y-8">
+            <p class="text-gray-500 animate-pulse">Lade aktuelle Messdaten aus data.json...</p>
+        </div>
+    </div>
+
+    <script>
+        fetch('data.json')
+            .then(response => response.json())
+            .then(data => {
+                const dashboard = document.getElementById('dashboard');
+                dashboard.innerHTML = ''; // Lade-Text entfernen
+                
+                // Letztes Update anzeigen
+                const updateTime = new Date(data.last_updated).toLocaleString('de-DE');
+                dashboard.innerHTML += `<p class="text-sm font-semibold text-green-600 mb-4">Letzter Scan: ${updateTime}</p>`;
+
+                for (const [keyword, results] of Object.entries(data.keywords)) {
+                    let tableHTML = `
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <h2 class="text-2xl font-bold mb-4 text-blue-900">Suchbegriff: "${keyword}"</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-gray-50 border-b border-gray-200">
+                                        <th class="p-3">Gefundene URL</th>
+                                        <th class="p-3">Affiliate-Links</th>
+                                        <th class="p-3">KI-Buzzwords</th>
+                                        <th class="p-3">Zeichen bis zum Content</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+
+                    results.forEach(res => {
+                        if(res.error) return; // Überspringe fehlerhafte Seiten
+                        
+                        // Rote Warnfarben, wenn die Werte zu hoch sind (Fakten visuell machen)
+                        const affilColor = res.affiliate_ratio_percent > 30 ? 'text-red-600 font-bold' : '';
+                        const aiColor = res.ai_buzzword_count > 3 ? 'text-red-600 font-bold' : '';
+                        
+                        tableHTML += `
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                        <td class="p-3 truncate max-w-xs" title="${res.url}">
+                                            <a href="${res.url}" target="_blank" class="text-blue-600 hover:underline">${new URL(res.url).hostname}</a>
+                                        </td>
+                                        <td class="p-3 ${affilColor}">${res.affiliate_ratio_percent}%</td>
+                                        <td class="p-3 ${aiColor}">${res.ai_buzzword_count} Wörter</td>
+                                        <td class="p-3 font-mono text-xs">${res.html_chars_before_real_content} Chars</td>
+                                    </tr>
+                        `;
+                    });
+
+                    tableHTML += `</tbody></table></div></div>`;
+                    dashboard.innerHTML += tableHTML;
+                }
+            })
+            .catch(err => {
+                document.getElementById('dashboard').innerHTML = `<p class="text-red-500">Fehler beim Laden der Fakten: ${err}</p>`;
+            });
+    </script>
+</body>
+</html>
