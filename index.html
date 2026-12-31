@@ -18,9 +18,18 @@
 
     <script>
         fetch('data.json')
-            .then(response => response.json())
+            .then(async response => {
+                if (response.status === 404 || response.status === 204) return null;
+                if (!response.ok) throw new Error('Messdaten nicht erreichbar');
+                const text = await response.text();
+                return text.trim() ? JSON.parse(text) : null;
+            })
             .then(data => {
                 const dashboard = document.getElementById('dashboard');
+                if (!data || !data.keywords || !Object.keys(data.keywords).length) {
+                    dashboard.textContent = 'Noch keine Messdaten vorhanden.';
+                    return;
+                }
                 dashboard.innerHTML = ''; // Lade-Text entfernen
                 
                 // Letztes Update anzeigen
@@ -67,8 +76,8 @@
                     dashboard.innerHTML += tableHTML;
                 }
             })
-            .catch(err => {
-                document.getElementById('dashboard').innerHTML = `<p class="text-red-500">Fehler beim Laden der Fakten: ${err}</p>`;
+            .catch(() => {
+                document.getElementById('dashboard').textContent = 'Die Messdaten konnten nicht geladen werden.';
             });
     </script>
 </body>
